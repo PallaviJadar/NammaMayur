@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "NammaMayur Rider",
+    "slug": "your-firebase-rider-site",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "newArchEnabled": false,
+    "splash": {
+      "backgroundColor": "#FF6B35"
+    },
+    "ios": {
+      "bundleIdentifier": "com.nammamayur.rider"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FF6B35"
+      },
+      "package": "com.nammamayur.rider",
+      "versionCode": 3,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.VIBRATE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "NammaMayur Rider",
+      "shortName": "NammaMayur Rider"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Rider location tracking."
+        }
+      ],
+      "./plugins/withOrderAlertNative"
+    ],
+    "scheme": "your-firebase-rider-site",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "<YOUR_EAS_PROJECT_ID>"
+      }
+    },
+    "owner": "portfolio-owner"
+  }
+}

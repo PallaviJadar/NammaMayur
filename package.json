@@ -1,0 +1,27 @@
+{
+  "name": "fooddelivery-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "user-app": "cd apps/user-app && npx expo start --web --port 8081",
+    "admin-app": "cd apps/admin-app && npx expo start --web --port 8082",
+    "rider-app": "cd apps/rider-app && npx expo start --web --port 8083",
+    "start:all": "concurrently \"npm run user-app\" \"npm run admin-app\" \"npm run rider-app\"",
+    "build:user": "cd apps/user-app && npx expo export -p web --output-dir dist_user_web --clear",
+    "build:admin": "cd apps/admin-app && npx expo export -p web --output-dir dist_admin_web --clear",
+    "build:rider": "cd apps/rider-app && npx expo export -p web --output-dir dist_rider_web --clear",
+    "build:all": "npm run build:user && npm run build:admin && npm run build:rider",
+    "test": "node scripts/test_merchant_banner_pipeline_e2e.cjs && node scripts/test_home_dynamic_content_e2e.cjs && node scripts/test_campaign_realtime_e2e.cjs && node scripts/test_broadcast_notifications_e2e.cjs && node scripts/test_notification_deduplication_e2e.cjs && node scripts/test_campaign_targeting_e2e.cjs && node scripts/test_notification_device_tokens_e2e.cjs && node scripts/test_reports_production_e2e.cjs && node scripts/test_global_back_navigation_e2e.cjs && node scripts/test_all_routes_execution_runtime.cjs",
+    "deploy:hosting": "firebase deploy --only hosting",
+    "deploy:all": "firebase deploy",
+    "postinstall": "node scripts/patch_uselinking_guard.cjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

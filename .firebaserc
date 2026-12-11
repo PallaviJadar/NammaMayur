@@ -1,0 +1,20 @@
+{
+  "projects": {
+    "default": "your-firebase-project-id"
+  },
+  "targets": {
+    "your-firebase-project-id": {
+      "hosting": {
+        "user": [
+          "your-firebase-project-id"
+        ],
+        "admin": [
+          "your-firebase-admin-site"
+        ],
+        "rider": [
+          "your-firebase-rider-site"
+        ]
+      }
+    }
+  }
+}

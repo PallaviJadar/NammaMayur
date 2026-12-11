@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "NammaMayur Admin",
+    "slug": "your-firebase-admin-site",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "newArchEnabled": false,
+    "splash": {
+      "backgroundColor": "#2D2D2D"
+    },
+    "ios": {
+      "bundleIdentifier": "com.nammamayur.admin",
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2D2D2D"
+      },
+      "package": "com.nammamayur.admin",
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.VIBRATE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "NammaMayur Admin",
+      "shortName": "NammaMayur Admin"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow NammaMayur Admin to access photos to upload payment QR codes and menu images."
+        }
+      ],
+      "./plugins/withOrderAlertNative"
+    ],
+    "scheme": "your-firebase-admin-site",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "<YOUR_EAS_PROJECT_ID>"
+      }
+    },
+    "owner": "portfolio-owner"
+  }
+}

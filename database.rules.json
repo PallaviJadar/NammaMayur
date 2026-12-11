@@ -1,0 +1,56 @@
+{
+  "rules": {
+    "riderLocations": {
+      "$riderId": {
+        ".read": "auth != null && (auth.uid === $riderId || auth.token.admin === true || auth.token.email === 'support@example.com' || (auth.token.email != null && (auth.token.email.matches(/.*@example[.]com$/) || auth.token.email.matches(/.*@example[.]org$/))))",
+        ".write": "auth != null && (auth.uid === $riderId || auth.token.admin === true || auth.token.email === 'support@example.com' || (auth.token.email != null && (auth.token.email.matches(/.*@example[.]com$/) || auth.token.email.matches(/.*@example[.]org$/))))",
+        ".validate": "newData.hasChildren(['latitude', 'longitude', 'updatedAt'])",
+        "latitude": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "longitude": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() || newData.isString()"
+        }
+      }
+    },
+    "activeOrderLocations": {
+      "$orderId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['latitude', 'longitude', 'updatedAt'])",
+        "latitude": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "longitude": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() || newData.isString()"
+        }
+      }
+    },
+    "activeRideLocations": {
+      "$rideId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['latitude', 'longitude', 'updatedAt'])",
+        "latitude": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "longitude": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() || newData.isString()"
+        }
+      }
+    },
+    "system_health": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.email === 'support@example.com' || (auth.token.email != null && (auth.token.email.matches(/.*@example[.]com$/) || auth.token.email.matches(/.*@example[.]org$/))))",
+      ".write": "auth != null && (auth.token.admin === true || auth.token.email === 'support@example.com' || (auth.token.email != null && (auth.token.email.matches(/.*@example[.]com$/) || auth.token.email.matches(/.*@example[.]org$/))))"
+    }
+  }
+}

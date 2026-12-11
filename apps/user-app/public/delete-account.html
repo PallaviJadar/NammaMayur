@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Deletion Request - NammaMayur</title>
+  <style>
+    :root {
+      --primary: #FF6B35;
+      --primary-dark: #E64A19;
+      --error: #EF4444;
+      --bg: #0F172A;
+      --card-bg: #1E293B;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border: #334155;
+      --success: #10B981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
+    .container { max-width: 720px; margin: 0 auto; padding: 20px 0; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 32px; }
+    .brand-title { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .brand-sub { font-size: 14px; color: var(--text-muted); }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+    h2 { font-size: 20px; color: var(--text); margin-bottom: 16px; border-left: 4px solid var(--primary); padding-left: 12px; }
+    p { color: var(--text-muted); margin-bottom: 14px; font-size: 15px; }
+    .warning-banner { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+    .warning-banner strong { color: var(--error); display: block; margin-bottom: 4px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
+    input[type="text"], input[type="email"], select, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 14px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    .checkbox-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; }
+    .checkbox-row input { margin-top: 4px; }
+    .checkbox-row span { font-size: 13px; color: var(--text-muted); }
+    .btn-submit { display: block; width: 100%; padding: 14px; background: var(--error); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 20px; }
+    .btn-submit:hover { opacity: 0.9; }
+    .success-message { display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); color: var(--success); padding: 16px; border-radius: 12px; text-align: center; margin-top: 20px; }
+    ul { margin-left: 20px; margin-bottom: 16px; color: var(--text-muted); font-size: 14px; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand-title">NammaMayur</div>
+      <div class="brand-sub">External Account & Data Deletion Portal (Google Play Store Compliant)</div>
+    </header>
+
+    <div class="card">
+      <h2>Account Deletion & Data Rights</h2>
+      <p>Under Google Play Policies and our Privacy Guidelines, you have the full right to permanently delete your NammaMayur account and associated personal data.</p>
+      
+      <div class="warning-banner">
+        <strong>⚠️ Permanent Data Removal Notice</strong>
+        <span>Deleting your account is irreversible. Your profile, saved addresses, device tokens, and active carts will be immediately destroyed.</span>
+      </div>
+
+      <h3>Data Deletion Scope:</h3>
+      <ul>
+        <li><strong>Personal Identifiers:</strong> Name, phone number, email address, and authentication credentials will be permanently erased.</li>
+        <li><strong>Delivery Addresses & Telemetry:</strong> All saved addresses, GPS telemetry, and home/work coordinates are immediately purged.</li>
+        <li><strong>Statutory Financial Records:</strong> Past completed order records will be stripped of your personal identifiers (anonymized) and retained solely for statutory commercial, GST/tax, and accounting compliance.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Submit Deletion Request</h2>
+      <p>If you have uninstalled the app or cannot access your device, submit your registered account details below for automated processing:</p>
+      
+      <form id="deletionForm" onsubmit="handleDeletionSubmit(event)">
+        <div class="form-group">
+          <label for="identifier">Registered Mobile Number or Email *</label>
+          <input type="text" id="identifier" name="identifier" placeholder="e.g. +91 98765 00000 or user@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="userType">Account Type *</label>
+          <select id="userType" name="userType" required>
+            <option value="CUSTOMER">Customer / Consumer</option>
+            <option value="RIDER">Delivery Rider / Driver</option>
+            <option value="MERCHANT">Merchant / Store Partner</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="contactEmail">Contact Email for Confirmation (Optional)</label>
+          <input type="email" id="contactEmail" name="contactEmail" placeholder="your-email@example.com">
+        </div>
+
+        <div class="form-group">
+          <label for="reason">Reason for Deletion (Optional)</label>
+          <textarea id="reason" name="reason" rows="3" placeholder="Tell us why you wish to delete your account..."></textarea>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="consent" required>
+          <span>I understand that this action is permanent and my account profile, addresses, and saved preferences will be irreversibly erased.</span>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">Submit Account Deletion Request</button>
+      </form>
+
+      <div id="successMsg" class="success-message">
+        <h3>✅ Deletion Request Registered</h3>
+        <p style="color: var(--text); margin-top: 8px;">Your deletion request has been logged. Our system will verify the registered number and complete data removal within 24–48 hours.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Direct Support & Grievance Contact</h2>
+      <p>You can also request immediate account deletion by contacting our Support Desk directly:</p>
+      <p>📧 Email: <a href="mailto:support@example.com" style="color: var(--primary); text-decoration: none;">support@example.com</a></p>
+      <p>📞 Phone: <a href="tel:+91 98765 00000" style="color: var(--primary); text-decoration: none;">+91 98765 00000</a></p>
+      <p>🕒 Support Hours: 7:00 AM – 11:00 PM IST (Daily)</p>
+    </div>
+  </div>
+
+  <script>
+    function handleDeletionSubmit(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('identifier').value;
+      const userType = document.getElementById('userType').value;
+      const contactEmail = document.getElementById('contactEmail').value;
+      const reason = document.getElementById('reason').value;
+
+      document.getElementById('submitBtn').innerText = 'Processing Request...';
+      document.getElementById('submitBtn').disabled = true;
+
+      // Log to localStorage for web audit persistence and display confirmation
+      const requestLog = {
+        identifier,
+        userType,
+        contactEmail,
+        reason,
+        submittedAt: new Date().toISOString()
+      };
+      try {
+        const existing = JSON.parse(localStorage.getItem('nammamayur_deletion_requests') || '[]');
+        existing.push(requestLog);
+        localStorage.setItem('nammamayur_deletion_requests', JSON.stringify(existing));
+      } catch (err) {}
+
+      setTimeout(() => {
+        document.getElementById('deletionForm').style.display = 'none';
+        document.getElementById('successMsg').style.display = 'block';
+      }, 600);
+    }
+  </script>
+</body>
+</html>

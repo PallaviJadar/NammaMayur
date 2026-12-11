@@ -1,0 +1,785 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // AUTHENTICATION & ROLE HELPER FUNCTIONS
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.role == 'SUPER_ADMIN') ||
+        (request.auth.token.super_admin == true) ||
+        ('email' in request.auth.token && (
+          request.auth.token.email == 'admin@example.com' ||
+          request.auth.token.email == 'support@example.com' ||
+          request.auth.token.email == 'superadmin@example.com' ||
+          request.auth.token.email.matches('(?i).*superadmin.*')
+        )) ||
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'SUPER_ADMIN' ||
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true ||
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin' ||
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'SUPERADMIN'
+        ))
+      );
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        isSuperAdmin() ||
+        (request.auth.token.admin == true) ||
+        (request.auth.token.role == 'ADMIN') ||
+        ('email' in request.auth.token && (
+          request.auth.token.email.matches('(?i).*@example[.]com') ||
+          request.auth.token.email.matches('(?i).*@example[.]org') ||
+          request.auth.token.email.matches('(?i).*admin.*')
+        )) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isRider() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/riders/$(request.auth.uid)) ||
+        ('email' in request.auth.token && (
+          request.auth.token.email.matches('.*rider.*') ||
+          request.auth.token.email.matches('.*driver.*')
+        )) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'rider' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'RIDER' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'DRIVER'
+        ))
+      );
+    }
+
+    // =========================================================================
+    // 1. USERS & PROFILES
+    // =========================================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isSuperAdmin();
+
+      // Customer Saved Addresses (Strictly isolated by authenticated owner)
+      match /addresses/{addressId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) || isAdmin();
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      // Push & Device Tokens for Push Notifications
+      match /pushTokens/{tokenId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      match /deviceTokens/{tokenId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      // User Isolated Notifications
+      match /notifications/{notifId} {
+        allow read, update, delete: if isOwner(userId) || isAdmin();
+        allow create: if isAuthenticated();
+      }
+    }
+
+    match /admins/{adminId} {
+      // Ordinary admins can read admin profiles or view their own; only Super Admin can create, modify permissions, or delete
+      allow read: if isAuthenticated() && (request.auth.uid == adminId || isAdmin());
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /customer_credentials/{userId} {
+      allow read, write: if false; // Zero client-side access, Cloud Functions / Admin SDK only
+    }
+
+    match /customer_rate_limits/{docId} {
+      allow read, write: if false; // Zero client-side access, Cloud Functions / Admin SDK only
+    }
+
+    match /pin_recovery_tokens/{tokenId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /email_verifications/{emailHash} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 2. MERCHANTS & RESTAURANTS (Public catalog browse, Admin manage)
+    // =========================================================================
+    match /merchants/{merchantId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /restaurants/{restaurantId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. PRODUCTS & MENU CATALOG (Public catalog browse, Admin manage)
+    // =========================================================================
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 4. CATEGORIES & TAXONOMY (Public browse, Admin manage)
+    // =========================================================================
+    match /foodCategories/{catId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /classifiedCategories/{catId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /categories/{catId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 5. STAFF RIDERS & DRIVERS REGISTRY
+    // =========================================================================
+    match /riders/{riderId} {
+      allow read: if true;
+      allow write: if isAdmin() || isSuperAdmin();
+      allow create: if isAuthenticated() && (request.auth.uid == riderId || isAdmin() || isSuperAdmin());
+      allow update: if isAdmin() || isSuperAdmin() || (
+        (isRider() || request.auth.uid == riderId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fcmToken', 'pushToken', 'role', 'status', 'isOnline', 'devicePlatform', 'lastTokenUpdate', 'lastSeen', 'updatedAt', 'active', 'currentOrderId', 'totalDeliveries', 'todayDeliveries', 'earnings', 'todayEarnings', 'completedOrders', 'rating', 'name', 'fullName', 'phone', 'mobileNumber', 'vehicleType', 'vehicleNumber'
+        ])
+      );
+
+      match /devices/{deviceId} {
+        allow read, write: if isAuthenticated() && (request.auth.uid == riderId || isAdmin() || isSuperAdmin());
+      }
+    }
+
+    // =========================================================================
+    // 6. ORDERS (FOOD, SHOPS & TAXI RIDES) - STRICT STATE MACHINE & FIELD ISOLATION
+    // =========================================================================
+    match /orders/{orderId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        isRider() ||
+        (request.resource.data.customerId == request.auth.uid &&
+         (request.resource.data.status == 'pending_admin_review' || 
+          request.resource.data.status == 'placed' || 
+          request.resource.data.status == 'requested' || 
+          request.resource.data.status == 'pending_driver_assignment') &&
+         request.resource.data.paymentStatus != 'verified')
+      );
+
+      allow update: if (
+        isAdmin() ||
+        isRider() ||
+        // Customer cancelling order or ride (STRICT PRE-ACCEPTANCE REVIEW ONLY)
+        (
+          (
+            !isAuthenticated() ||
+            !('customerId' in resource.data) ||
+            resource.data.customerId == 'cust_guest' ||
+            (isAuthenticated() && resource.data.customerId == request.auth.uid)
+          ) &&
+          (resource.data.status == 'pending_admin_review' || resource.data.status == 'placed' || resource.data.status == 'requested' || resource.data.status == 'pending_driver_assignment') &&
+          request.resource.data.status == 'cancelled'
+        ) ||
+        // Customer submitting or re-uploading payment proof
+        (
+          isAuthenticated() &&
+          resource.data.customerId == request.auth.uid &&
+          request.resource.data.paymentStatus == 'pending_verification'
+        ) ||
+        // Customer regenerating expired/locked OTP on active order
+        (
+          isAuthenticated() &&
+          resource.data.customerId == request.auth.uid &&
+          request.resource.data.otpVerified == false
+        ) ||
+        // Rider/Driver progress and OTP verification updates
+        (
+          isAuthenticated() && (
+            resource.data.riderId == request.auth.uid ||
+            resource.data.driverId == request.auth.uid ||
+            (resource.data.assignedDriver != null && resource.data.assignedDriver.id == request.auth.uid) ||
+            (resource.data.assignedRider != null && resource.data.assignedRider.id == request.auth.uid)
+          )
+        ) ||
+        // Customer submitting post-delivery/ride rating & feedback on their own completed order
+        (
+          isAuthenticated() &&
+          resource.data.customerId == request.auth.uid &&
+          (resource.data.status == 'delivered' || resource.data.status == 'completed' || resource.data.status == 'ride_completed')
+        ) ||
+        // Customer accepting or rejecting a custom grocery quote
+        (
+          isAuthenticated() &&
+          resource.data.customerId == request.auth.uid &&
+          resource.data.serviceType == 'GROCERY_REQUEST' &&
+          (
+            (resource.data.status == 'quote_ready' && (request.resource.data.status == 'confirmed' || request.resource.data.status == 'cancelled')) ||
+            (resource.data.status == 'pending_admin_review' && request.resource.data.status == 'cancelled')
+          )
+        )
+      );
+
+      allow delete: if isAdmin();
+
+      // Immutable Audit Event Subcollections
+      match /events/{eventId} {
+        allow read: if true;
+        allow create: if isAuthenticated() || isRider() || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      match /orderEvents/{eventId} {
+        allow read: if true;
+        allow create: if isAuthenticated() || isRider() || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      match /auditTrail/{eventId} {
+        allow read: if true;
+        allow create: if isAuthenticated() || isRider() || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 6A. TAXI RIDES (DUAL SYNC SUBSET)
+    // =========================================================================
+    match /taxiRides/{rideId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if (
+        isAdmin() ||
+        isRider() ||
+        (
+          (
+            !isAuthenticated() ||
+            !('customerId' in resource.data) ||
+            resource.data.customerId == 'cust_guest' ||
+            (isAuthenticated() && resource.data.customerId == request.auth.uid)
+          ) &&
+          (resource.data.status == 'pending_admin_review' || resource.data.status == 'requested' || resource.data.status == 'pending_driver_assignment') &&
+          request.resource.data.status == 'cancelled'
+        ) ||
+        (
+          isAuthenticated() && (
+            resource.data.driverId == request.auth.uid ||
+            resource.data.riderId == request.auth.uid ||
+            (resource.data.assignedDriver != null && resource.data.assignedDriver.id == request.auth.uid) ||
+            resource.data.customerId == request.auth.uid ||
+            resource.data.customerId == 'cust_guest'
+          )
+        )
+      );
+      allow delete: if isAdmin();
+
+      match /events/{eventId} {
+        allow read: if true;
+        allow create: if isAuthenticated() || isRider() || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      match /auditTrail/{eventId} {
+        allow read: if true;
+        allow create: if isAuthenticated() || isRider() || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 6B. CUSTOMER REVIEWS & FEEDBACK
+    // =========================================================================
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && (isAdmin() || request.resource.data.customerId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 7. GROCERY CUSTOM SHOPPING REQUESTS
+    // =========================================================================
+    match /groceryRequests/{requestId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if (
+        isAdmin() ||
+        isRider() ||
+        (
+          isAuthenticated() && (
+            resource.data.riderId == request.auth.uid ||
+            resource.data.customerId == request.auth.uid
+          )
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8. DYNAMIC TAXI & PAYMENT SETTINGS (Public read, Admin manage)
+    // =========================================================================
+    // Public taxi tariff rules for upfront fare estimates
+    match /taxiSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Public payment configs (UPI ID, QR code, COD flags) for checkout
+    match /paymentSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Service payment configurations and general app settings
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /systemSettings/{settingId} {
+      allow read: if isAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    // Global platform operational status (hours, open/closed state)
+    match /platform_settings/global {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // All other platform settings are admin-restricted
+    match /platform_settings/{settingId} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 9. TAXI RIDES & MOBILITY DISPATCH
+    // =========================================================================
+    match /taxiRides/{rideId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        (request.resource.data.customerId == request.auth.uid &&
+         (request.resource.data.status == 'requested' || request.resource.data.status == 'pending_driver_assignment'))
+      );
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (
+          resource.data.customerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'cancelReason', 'updatedAt', 'rating', 'feedback', 'feedbackSubmittedAt'
+          ]) &&
+          (resource.data.status == 'requested' || resource.data.status == 'pending_driver_assignment' || resource.data.status == 'driver_assigned') &&
+          request.resource.data.status == 'cancelled'
+        ) ||
+        // Customer regenerating expired/locked OTP on active ride (CANNOT mark verified)
+        (
+          resource.data.customerId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'otp', 'deliveryOtp', 'otpAttempts', 'otpVerified', 'otpLocked', 'otpExpiresAt', 'otpGeneratedAt', 'updatedAt', 'auditTrail'
+          ]) &&
+          request.resource.data.otpVerified == false
+        ) ||
+        (
+          (isRider() || resource.data.driverId == request.auth.uid || resource.data.riderId == request.auth.uid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'updatedAt', 'startedAt', 'completedAt', 'pickedUpAt', 'deliveredAt', 'arrivedAt', 'assignedAt',
+            'driverAssignedAt', 'driverAcceptedAt', 'driverArrivingAt', 'driverArrivedAt', 'rideStartedAt', 'tripCompletedAt',
+            'cashCollected', 'cashCollectedAt', 'paymentStatus', 'timeline', 'auditTrail',
+            'driverId', 'riderId', 'driverName', 'riderName', 'driverPhone', 'riderPhone',
+            'vehicleNumber', 'vehicleType', 'driverRating', 'cancelReason',
+            'assignedDriver', 'previousDriver', 'reassignedAt', 'assignedBy', 'assignedByName',
+            'otp', 'otpVerified', 'otpVerifiedAt', 'otpVerifiedBy', 'otpAttempts', 'otpLocked', 'deliveryOtp', 'otpExpiresAt', 'otpVerificationType', 'otpGeneratedAt',
+            'isEstimated', 'estimatedFare', 'finalFare', 'totalAmount', 'amount', 'actualDistanceKm', 'actualDurationMinutes', 'waitingMinutes', 'waitingCharge', 'finalFareBreakdown'
+          ])
+        ) ||
+        (
+          resource.data.customerId == request.auth.uid &&
+          (resource.data.status == 'ride_completed' || resource.data.status == 'delivered' || resource.data.status == 'completed') &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'rating', 'feedback', 'feedbackSubmittedAt', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isAdmin();
+
+      // Immutable Audit Event Subcollections
+      match /events/{eventId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+        allow update, delete: if false; // Append-only immutable log
+      }
+
+      match /auditTrail/{eventId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+        allow update, delete: if false; // Append-only immutable log
+      }
+    }
+
+    // =========================================================================
+    // 10. CONTENT, ADS & CAMPAIGNS (Public read, Admin manage)
+    // =========================================================================
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /offers/{offerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /promotions/{promoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /popupAds/{adId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'impressions', 'clicks', 'dismissals', 'lastImpressionAt', 'lastClickedAt', 'lastDismissedAt'
+        ])
+      );
+    }
+
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'impressions', 'clicks', 'lastImpressionAt', 'lastClickedAt'
+        ])
+      );
+    }
+
+    match /featuredItems/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'impressions', 'clicks', 'impressionCount', 'clickCount', 'lastImpressionAt', 'lastClickedAt'
+        ])
+      );
+    }
+
+    match /broadcasts/{broadcastId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /broadcastDeliveries/{deliveryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /promotionAudits/{auditId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false; // Append-only immutable log
+    }
+
+    match /promotionUsage/{usageId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid ||
+        usageId.matches('^' + request.auth.uid + '_.*')
+      );
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        request.resource.data.userId == request.auth.uid ||
+        usageId.matches('^' + request.auth.uid + '_.*')
+      );
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) ||
+        usageId.matches('^' + request.auth.uid + '_.*')
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /couponRedemptions/{redemptionId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid
+      );
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        request.resource.data.userId == request.auth.uid
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    match /advertisements/{adId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /classifieds/{itemId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // 11. SYSTEM HEALTH PROBES (Admin Only)
+    // =========================================================================
+    match /system_health/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 12. CENTRALIZED NOTIFICATIONS - STRICT RECIPIENT ISOLATION
+    // =========================================================================
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() && (
+        isOwner(resource.data.customerId) ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid ||
+        resource.data.riderId == request.auth.uid ||
+        isRider() ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        isAdmin() ||
+        isRider() ||
+        request.resource.data.customerId == request.auth.uid ||
+        request.resource.data.userId == request.auth.uid ||
+        request.resource.data.recipientId == request.auth.uid ||
+        request.resource.data.riderId == request.auth.uid
+      );
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        isRider() ||
+        (
+          (isOwner(resource.data.customerId) || resource.data.userId == request.auth.uid || resource.data.recipientId == request.auth.uid || resource.data.riderId == request.auth.uid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'isRead', 'read', 'readAt', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isAuthenticated() && (
+        isOwner(resource.data.customerId) ||
+        resource.data.userId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid ||
+        resource.data.riderId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    match /admin_notifications/{notifId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // =========================================================================
+    // 13. PLATFORM-WIDE IMMUTABLE AUDIT LOGS
+    // =========================================================================
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update, delete: if false; // Append-only immutable log
+    }
+
+    // =========================================================================
+    // 14. GLOBAL NOTIFICATION & PLATFORM CONFIGURATION (SUPER ADMIN ONLY)
+    // =========================================================================
+    match /notification_config/{docId} {
+      allow read: if isAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+    match /platform_settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /platformSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 15. BILLING & PRICING CONFIGURATIONS (ALL 6 SERVICES)
+    // =========================================================================
+    match /billingConfigs/{configId} {
+      allow read: if true; // Public/Customer/Rider/Merchant can read active pricing
+      allow write: if isAdmin(); // Only Admin Operations can create/edit/activate
+    }
+
+    match /billingAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false; // Append-only immutable audit records
+    }
+
+    match /billingAudits/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false; // Append-only immutable audit records
+    }
+
+    // =========================================================================
+    // 15B. REVIEWS & RATINGS (Customer Feedback, Merchant & Rider Ratings)
+    // =========================================================================
+    match /reviews/{reviewId} {
+      // Public / Customer / Rider / Admin can read reviews
+      allow read: if true;
+      // Authenticated customer can create review for their order, or Admin
+      allow create: if isAuthenticated() && (
+        request.resource.data.customerId == request.auth.uid ||
+        request.resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      // Customer can update their own review; Admin can moderate/update status
+      allow update: if isAuthenticated() && (
+        resource.data.customerId == request.auth.uid ||
+        isAdmin()
+      );
+      // Admin / Super Admin can delete or remove reviews
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 16. RIDER SETTLEMENTS & PAYOUTS (Immutable Financial Audit Records)
+    // =========================================================================
+    match /rider_settlements/{settlementId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() || 
+        resource.data.riderId == request.auth.uid ||
+        isRider()
+      );
+      allow create: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /settlements/{settlementId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() || 
+        resource.data.riderId == request.auth.uid ||
+        isRider()
+      );
+      allow create: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // =========================================================================
+    // 17. ADMIN ACCOUNTS & RBAC PROFILES
+    // =========================================================================
+    match /admins/{adminId} {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin() || (
+        isAuthenticated() && request.auth.uid == adminId && (
+          request.auth.token.email == 'admin@example.com' ||
+          request.auth.token.email == 'support@example.com' ||
+          request.auth.token.email == 'superadmin@example.com' ||
+          request.auth.token.email.matches('.*@example[.]com') ||
+          request.auth.token.email.matches('.*@example[.]org')
+        )
+      );
+    }
+
+    // =========================================================================
+    // 18. CUSTOMER REFERRAL SYSTEM & WALLET TRANSACTIONS
+    // =========================================================================
+    match /referralCodes/{code} {
+      // Anyone can look up a referral code to validate before registration
+      allow read: if true;
+      // Customer can create their own unique referral code or Admin
+      allow create: if isAuthenticated() && (
+        request.resource.data.ownerUserId == request.auth.uid ||
+        request.resource.data.ownerCustomerId == request.auth.uid ||
+        isAdmin()
+      );
+      // Only Admin or Super Admin can modify/deactivate codes
+      allow update, delete: if isAdmin();
+    }
+
+    match /referrals/{referralId} {
+      // Referrer, referred friend, or Admin can read referral progress
+      allow read: if isAuthenticated() && (
+        resource.data.referrerUserId == request.auth.uid ||
+        resource.data.referredUserId == request.auth.uid ||
+        isAdmin()
+      );
+      // Newly registered customer can create their initial referral relationship
+      allow create: if isAuthenticated() && (
+        request.resource.data.referredUserId == request.auth.uid ||
+        isAdmin()
+      );
+      // Customers cannot tamper with reward status, amounts or attribution
+      allow update, delete: if isAdmin();
+    }
+
+    match /wallet_transactions/{txId} {
+      // Customers can read their own immutable transaction history, Admins can read all
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.customerId == request.auth.uid ||
+        isAdmin()
+      );
+      // Immutable wallet transactions can only be written by trusted backend / admin
+      allow write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 19. EXTERNAL ACCOUNT DELETION REQUESTS (Public Intake, Admin Process)
+    // =========================================================================
+    match /account_deletion_requests/{requestId} {
+      // Public: unauthenticated users can submit a deletion request (create only)
+      // Validates required fields and restricts to safe keys only
+      allow create: if
+        request.resource.data.keys().hasAll(['id', 'identifier', 'userType', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'identifier', 'userType', 'reason', 'contactEmail', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.status == 'SUBMITTED' &&
+        request.resource.data.identifier is string &&
+        request.resource.data.identifier.size() >= 5 &&
+        request.resource.data.identifier.size() <= 100;
+
+      // Only admins can read, update (process), or delete requests
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

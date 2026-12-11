@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NammaMayur Verification</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #0D1317;
+      color: #FFFFFF;
+      text-align: center;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(255, 107, 53, 0.2);
+      border-top-color: #FF6B35;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    h2 { font-size: 20px; margin: 0 0 8px; color: #FFFFFF; font-weight: 700; }
+    p { font-size: 14px; color: #8F9CA4; margin: 0 0 16px; line-height: 1.5; }
+    .error { color: #EF4444; margin-top: 16px; font-size: 14px; display: none; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); padding: 12px; border-radius: 8px; width: 100%; max-width: 320px; }
+    .btn { display: none; margin-top: 20px; background: #FF6B35; color: #fff; padding: 12px 24px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 15px; border: none; cursor: pointer; }
+    #recaptcha-container { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="spinner" id="loader"></div>
+  <h2>NammaMayur Security</h2>
+  <p id="status">Verifying and sending SMS verification code...</p>
+  <div id="error-msg" class="error"></div>
+  <a id="return-btn" class="btn" href="#">Return to NammaMayur App</a>
+  <div id="recaptcha-container"></div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "<YOUR_FIREBASE_API_KEY>",
+      authDomain: "your-firebase-project-id.firebaseapp.com",
+      projectId: "your-firebase-project-id",
+      storageBucket: "your-firebase-project-id.firebasestorage.app",
+      messagingSenderId: "<YOUR_FIREBASE_SENDER_ID>",
+      appId: "<YOUR_FIREBASE_APP_ID>"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const phone = urlParams.get('phone');
+    const redirectScheme = urlParams.get('scheme') || 'nammamayur';
+
+    function showError(msg) {
+      const loader = document.getElementById('loader');
+      if (loader) loader.style.display = 'none';
+      document.getElementById('status').innerText = 'Verification could not be completed';
+      const errEl = document.getElementById('error-msg');
+      errEl.innerText = msg;
+      errEl.style.display = 'block';
+    }
+
+    function sendResultToApp(verificationId) {
+      const redirectUrl = `${redirectScheme}://auth-session?verificationId=${encodeURIComponent(verificationId)}`;
+      
+      const btn = document.getElementById('return-btn');
+      btn.href = redirectUrl;
+      btn.style.display = 'inline-block';
+      
+      try {
+        window.location.assign(redirectUrl);
+      } catch (e) {
+        window.location.href = redirectUrl;
+      }
+    }
+
+    if (!phone) {
+      showError('No phone number provided.');
+    } else {
+      try {
+        const verifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+          size: 'invisible',
+          callback: () => {
+            document.getElementById('status').innerText = 'Security verified. Sending SMS code...';
+          },
+          'expired-callback': () => {
+            showError('Security check expired. Please try again.');
+          }
+        });
+
+        firebase.auth().signInWithPhoneNumber(phone, verifier)
+          .then((confirmationResult) => {
+            document.getElementById('status').innerText = 'SMS code sent! Returning to app...';
+            sendResultToApp(confirmationResult.verificationId);
+          })
+          .catch((err) => {
+            console.error(err);
+            showError(err.message || 'Failed to send SMS code.');
+            const errUrl = `${redirectScheme}://auth-session?error=${encodeURIComponent(err.message || 'Failed to send SMS')}`;
+            try {
+              window.location.assign(errUrl);
+            } catch(e) {
+              window.location.href = errUrl;
+            }
+          });
+      } catch (err) {
+        showError(err.message || 'Initialization failed.');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.admin == true) ||
+        ('email' in request.auth.token && (
+          request.auth.token.email == 'support@example.com' ||
+          request.auth.token.email.matches('.*@example[.]com') ||
+          request.auth.token.email.matches('.*@example[.]org')
+        ))
+      );
+    }
+
+    // Publicly viewable catalog assets (Merchants, Products, Campaigns, Banners, Popups, Offers, Restaurants)
+    match /merchants/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /restaurants/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /campaigns/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /banners/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /popupAds/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /offers/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Classifieds images: Publicly readable, uploadable by authenticated users & admins
+    match /classifieds/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAuthenticated() &&
+        request.resource.size < 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+    }
+
+    // Rider profile and document uploads
+    match /riders/{riderId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(riderId) || isAdmin();
+    }
+
+    // Customer profile photos: Private (Owner & Admin only)
+    match /users/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // Grocery custom lists and prescription photos: Private (Owner & Admin only)
+    match /grocery/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // Payment screenshot proofs: Customer can upload to their own user path, Admin can read & manage
+    match /paymentProofs/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if (isOwner(userId) || isAdmin()) &&
+        request.resource.size < 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+    }
+
+    // System probe and health: Admin only
+    match /system_health/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

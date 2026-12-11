@@ -1,0 +1,64 @@
+node_modules/
+.expo/
+.firebase/
+dist/
+dist_*/
+web-build/
+npm-debug.*
+*.log
+*.zip
+
+# Keystores & Signing Credentials
+*.jks
+*.p8
+*.p12
+*.key
+*.keystore
+!debug.keystore
+!**/debug.keystore
+*.upload.keystore
+*.release.keystore
+*.mobileprovision
+*.orig.*
+
+# Firebase Client Platform Files (use google-services.example.json)
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+
+# Android / iOS Build Outputs & IDE Files
+.gradle/
+**/.gradle/
+.kotlin/
+**/.kotlin/
+**/.cxx/
+**/android/build/
+**/android/app/build/
+**/android/app/src/main/assets/index.android.bundle
+**/ios/build/
+**/ios/Pods/
+.idea/
+apps/.idea/
+**/.idea/
+
+# APK / AAB Release Artifacts & Database Backups
+*.apk
+*.aab
+release_apks/
+backup_safety_rollback/
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+local.properties
+**/local.properties
+functions/.env
+functions/.env.*
+*.secret*
+*serviceAccount*
+*adminsdk*
+
+# OS & Temp Files
+.DS_Store
+Thumbs.db
