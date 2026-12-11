@@ -1,162 +1,226 @@
-# NammaMayur — Multi-App Hyperlocal Delivery & Mobility Platform
+<div align="center">
 
-> **Portfolio Showcase Notice:** This public repository contains a sanitized portfolio version of a multi-application hyperlocal delivery and on-demand ride-hailing platform. All production credentials, private Firebase identifiers, live contact details, signing keystores, database exports, and operational deployment scripts have been removed or replaced with placeholders.
+<img src="packages/shared/assets/logo.png" alt="NammaMayur Logo" width="110" />
+
+# NammaMayur
+
+**Multi-App Hyperlocal Delivery, On-Demand Mobility & Real-Time Operations Platform**
+
+[![Expo SDK 53](https://img.shields.io/badge/Expo-53-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
+[![React Native 0.79](https://img.shields.io/badge/React%20Native-0.79.2-61DAFB?style=for-the-badge&logo=react&logoColor=111111)](https://reactnative.dev/)
+[![React 19](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Firebase](https://img.shields.io/badge/Firebase-Cloud%20%26%20Functions-FFCA28?style=for-the-badge&logo=firebase&logoColor=111111)](https://firebase.google.com/)
+[![Node.js 20](https://img.shields.io/badge/Node.js-20%20LTS-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Android](https://img.shields.io/badge/Android-Native%20Kotlin%20%26%20Java-3DDC84?style=for-the-badge&logo=android&logoColor=111111)](https://developer.android.com/)
+[![Google Maps](https://img.shields.io/badge/Google%20Maps-Android%20%26%20JS%20SDK-4285F4?style=for-the-badge&logo=googlemaps&logoColor=white)](https://developers.google.com/maps)
+
+[Overview](#project-overview) • [Applications](#applications) • [Tech Stack](#technology-stack) • [Architecture](#architecture-overview) • [Screenshots](#application-screenshots) • [Setup](#installation--development) • [Environment](#environment-configuration) • [Disclaimer](#security--portfolio-disclaimer)
+
+</div>
+
+> [!NOTE]
+> **Sanitized Portfolio Repository:** This public repository showcases the architecture and source code of the NammaMayur multi-app platform. All live API keys, Firebase project identifiers, signing keystores, PII, database exports, and operational deployment scripts have been removed or replaced with template placeholders.
 
 ---
 
 ## Project Overview
 
-**NammaMayur** is an end-to-end, cross-platform hyperlocal commerce and mobility ecosystem built as a unified JavaScript/React Native monorepo supporting Web and Android clients. It coordinates **Customers**, **Merchants/Restaurants**, **Fleet Riders/Drivers**, and **Admin Dispatch Operators** in real time across six integrated service verticals:
+**NammaMayur** is an end-to-end hyperlocal commerce and mobility ecosystem built as a unified npm workspace monorepo targeting **Android** and **Web**. It coordinates customers, merchants, fleet riders, and dispatch operators across **six service verticals** backed by a shared domain package (`packages/shared`), Firebase Cloud Functions, and declarative security rules.
 
-1. **Food Delivery** (`FOOD_ORDER`) — Restaurant discovery, menus, cart, checkout, and live delivery tracking
-2. **Local Retail Shops** (`SHOP_ORDER`) — Storefront browsing, inventory checks, and local merchant fulfillment
-3. **Meat & Eggs Direct Storefront** (`MEAT_AND_EGGS`) — Dedicated category catalog and checkout workflow
-4. **Custom Grocery & Personal Shopper** (`GROCERY_REQUEST`) — Custom item requests with admin price confirmation
-5. **Point-to-Point Parcel Delivery** (`PICKUP_DROP`) — Dual-coordinate pickup/drop logistics with handover OTP
-6. **On-Demand Taxi & Auto Mobility** (`RIDE_BOOKING`) — Multi-vehicle fare calculation, dispatch, and trip lifecycle
+| Vertical Code | Service Line | Core Workflow |
+| :--- | :--- | :--- |
+| `FOOD_ORDER` | **Food Delivery** | Restaurant discovery, menu customization, cart checkout, and live delivery tracking |
+| `SHOP_ORDER` | **Local Retail Shops** | Neighborhood storefront browsing, inventory checks, and local merchant fulfillment |
+| `MEAT_AND_EGGS` | **Meat & Eggs Storefront** | Dedicated category catalog with specialized fulfillment flow |
+| `GROCERY_REQUEST` | **Custom Grocery Shopper** | Free-form item requests with admin price quoting and customer confirmation |
+| `PICKUP_DROP` | **Parcel & Courier Drop** | Dual-coordinate point-to-point pickup/drop logistics with OTP handover |
+| `RIDE_BOOKING` | **On-Demand Ride Mobility** | Multi-vehicle fare calculation, dispatch matching, and trip lifecycle tracking |
 
 ---
 
-## Main Features
+## Applications
+
+Each client runs independently on web and Android while sharing domain state machines, billing logic, and UI primitives from `@fooddelivery/shared`.
 
 ### 1. Customer App (`apps/user-app`)
-- **Dual Authentication:** Firebase Phone OTP verification alongside PBKDF2 PIN login and recovery via Cloud Functions (`functions/index.js`).
-- **Interactive Maps & Geolocation:** Google Maps Android SDK / Maps JS SDK interactive pin picker with multi-provider reverse geocoding fallback (OpenStreetMap Nominatim, BigDataCloud, Photon) and saved addresses.
-- **Unified Cart & Immutable Billing:** Dynamic delivery fees, surcharges, coupon redemption, and server-verified billing snapshots (`billingService.js`).
-- **Checkout & Handover Security:** Cash on Delivery (COD) and Manual UPI QR payment proof upload via Firebase Storage, plus 4-digit handover OTP verification.
-- **Real-Time Tracking & Notifications:** Live order timeline updates, in-app notification banners, push token registration, and Play-compliant in-app account deletion.
+*Consumer storefront, ride booking, live tracking, and account management.*
+
+- 🔐 **Dual Authentication:** Firebase Phone OTP verification alongside PBKDF2 PIN login and recovery powered by Cloud Functions (`functions/index.js`).
+- 🗺️ **Interactive Maps & Geocoding:** Google Maps Android/JS SDK pin selector with multi-provider reverse geocoding fallback (OpenStreetMap Nominatim, BigDataCloud, Photon) and saved addresses.
+- 🧾 **Unified Cart & Immutable Billing:** Dynamic distance/delivery fees, surcharges, coupon validation, and server-verified billing snapshots (`billingService.js`).
+- 💳 **Checkout & Handover Security:** Cash on Delivery (COD) and Manual UPI QR proof-of-payment uploads to Cloud Storage, paired with 4-digit handover OTP verification.
+- 🔔 **Real-Time Tracking & Compliance:** Live order timelines, in-app notification banners, push token registration, and Play-compliant in-app account deletion.
+
+---
 
 ### 2. Rider Fleet App (`apps/rider-app`)
-- **Real-Time Dispatch & Fulfillment:** Job acceptance, step-by-step status transitions (`accepted` → `preparing` → `picked_up` → `out_for_delivery`), and OTP-verified handover (`verifyOrderOtp`).
-- **Native Android Alerting:** Custom Java `FirebaseMessagingService` (`OrderMessagingService.java`) and lock-screen alert activity (`OrderAlarmActivity.java`) for urgent incoming assignments.
-- **Earnings & Settlements:** Delivery history, earnings breakdown, and rider cash-settlement tracking (`riderSettlementService.js`).
+*Dedicated courier and driver dispatch companion for active field operations.*
 
-### 3. Admin Operations Center (`apps/admin-app`)
-- **Role-Based Access Control (RBAC):** Fine-grained Super Admin & Operations dashboards (`rbacService.js`).
-- **Live Dispatch & Order Lifecycle:** Real-time order queue monitoring, manual/automated rider assignment, and grocery quote fulfillment.
-- **Dynamic Configuration Engines:** Per-service billing/commission/surcharge configuration (`billingConfigs`), taxi fare matrix (`taxiSettings`), and real-time payment method toggles (`paymentSettings`).
-- **Merchants, Catalog & Campaigns:** Storefront hours/status management, catalog CRUD, promotional banners/coupons, broadcast notifications, analytics reporting (`reportService.js`), and audit logging.
+- 🛵 **Real-Time Job Lifecycle:** Instant assignment acceptance and enforced status transitions (`accepted` → `preparing` → `picked_up` → `out_for_delivery` → OTP-verified completion via `verifyOrderOtp`).
+- 🚨 **Native Android Urgent Alerts:** Custom Java `FirebaseMessagingService` (`OrderMessagingService.java`), `OrderAlarmActivity.java`, `RiderFcmModule.java`, and `NotificationDismissReceiver.java` engineered to surface incoming assignment notifications reliably.
+- 📍 **Location & Navigation Support:** Foreground/background coordinate publishing to Realtime Database and direct pickup/drop route handoff.
+- 💰 **Earnings & Cash Reconciliation:** Trip/delivery history, earnings breakdown, and rider cash-settlement tracking (`riderSettlementService.js`).
+
+---
+
+### 3. Admin Control Center (`apps/admin-app`)
+*Operations console for live dispatch, merchant catalog management, and pricing rules.*
+
+- 🛡️ **Role-Based Access Control:** Granular Super Admin and Operations operator permissions enforced via `rbacService.js` and Firestore rules.
+- 📊 **Live Dispatch & Quote Engine:** Real-time order queue supervision, manual/assisted rider assignment, and custom grocery quote pricing.
+- ⚙️ **Dynamic Billing & Fare Engines:** Per-vertical fee, commission, and surcharge tuning (`billingConfigs`), vehicle fare matrices (`taxiSettings`), and payment method toggles (`paymentSettings`).
+- 🏪 **Catalog, Campaigns & Analytics:** Storefront hours/availability controls, catalog CRUD, promotional banners/coupons, FCM broadcast alerts (`AdminFcmModule.java`), audit logging, and operational exports (`reportService.js`).
 
 ---
 
 ## Technology Stack
 
-- **Frontend / Mobile:** React `19`, React Native `0.79.2`, Expo SDK `53` (Expo Router), TypeScript/JavaScript
-- **Native Android:** Gradle, Kotlin (`MainActivity.kt` / `MainApplication.kt`), Java native modules (`FirebaseMessagingService`, `FcmModule`)
-- **Backend & Cloud:** Firebase Cloud Functions (2nd Gen, Node.js 20), Cloud Firestore, Firebase Realtime Database, Firebase Authentication, Cloud Storage, Firebase Cloud Messaging (FCM), Firebase Hosting
-- **Maps & Location:** Google Maps Android SDK (`react-native-maps`), Google Maps JavaScript SDK (`places`, `geometry`), `expo-location`, Nominatim / BigDataCloud / Photon geocoding
-- **Transactional Email:** Nodemailer with pluggable Brevo / Resend / SendGrid / SMTP transport (`functions/emailTransport.js`)
+| Layer | Technologies & Libraries |
+| :--- | :--- |
+| **Frontend & Mobile** | React `19`, React Native `0.79.2`, Expo SDK `53`, Expo Router `~5.0.7`, `@gorhom/bottom-sheet`, `react-native-reanimated` |
+| **Native Android & Alerts** | Gradle, Kotlin (`MainActivity.kt`, `MainApplication.kt`), Java native FCM modules (`FirebaseMessagingService`, `OrderAlarmActivity`) |
+| **Backend & Cloud** | Firebase Cloud Functions (2nd Gen, Node.js `20`, `firebase-admin`), Cloud Firestore, Realtime Database, Cloud Storage, Firebase Auth, FCM, Hosting |
+| **Maps & Geolocation** | Google Maps Android SDK (`react-native-maps`), Google Maps JS SDK (`places`, `geometry`), `expo-location`, Nominatim / BigDataCloud / Photon |
+| **Email & Tooling** | Nodemailer `6` (Brevo / Resend / SendGrid / SMTP transport in `functions/emailTransport.js`), npm workspaces |
 
 ---
 
 ## Architecture Overview
 
+### Monorepo Structure
+
 ```text
-I1HD / NammaMayur Monorepo
+NammaMayur/
 ├── apps/
-│   ├── user-app/          # Customer mobile & web application (Expo Router + Android native)
-│   ├── rider-app/         # Rider/Driver fleet app (Android native FCM alert modules)
-│   └── admin-app/         # Operations Control Center & Analytics (Web + Android)
+│   ├── user-app/          # Customer Android & Web app (port 8081)
+│   ├── rider-app/         # Rider Fleet app + native Android FCM alert modules (port 8083)
+│   └── admin-app/         # Admin Control Center + analytics console (port 8082)
 ├── packages/
-│   └── shared/            # 48 shared domain services, billing engine, state machine & UI components
-├── functions/             # Firebase Cloud Functions (Auth PBKDF2 PINs, FCM push triggers, email dispatch)
-├── public/                # Static legal & account deletion web pages
+│   └── shared/            # 48 domain services, billing/fare engines, state machine & shared UI
+├── functions/             # Firebase Cloud Functions (PBKDF2 PIN auth, FCM push triggers, email dispatch)
+├── public/                # Static legal & account-deletion web pages for Play compliance
+├── docs/images/           # Portfolio screenshots folder & capture checklist
 ├── firestore.rules        # Declarative Firestore RBAC & state-transition rules (sanitized)
 ├── database.rules.json    # Realtime Database GPS telemetry rules (sanitized)
 └── storage.rules          # Cloud Storage access policies (sanitized)
 ```
 
+### System Data Flow
+
 ```mermaid
 graph TD
-    subgraph Clients
-        U["Customer App (Web & Android)"]
-        R["Rider Fleet App (Web & Android)"]
-        A["Admin Control Center (Web & Android)"]
+    subgraph Clients["Client Applications (Android & Web)"]
+        U["Customer App (apps/user-app)"]
+        R["Rider Fleet App (apps/rider-app)"]
+        A["Admin Control Center (apps/admin-app)"]
     end
 
     subgraph Shared["Shared Domain Layer (packages/shared)"]
         OS["Order & Ride State Machine"]
-        BS["Billing & Fare Engines"]
-        NS["Notification & Dispatch Services"]
+        BS["Billing & Taxi Fare Engines"]
+        NS["Notification & Dispatch Helpers"]
     end
 
-    subgraph Backend["Firebase & Cloud Services"]
-        AUTH["Firebase Auth + PBKDF2 Cloud Functions"]
+    subgraph Cloud["Firebase & Cloud Infrastructure"]
+        AUTH["Firebase Auth + PBKDF2 Functions"]
         FS["Cloud Firestore (Orders, Catalog, RBAC)"]
         RTDB["Realtime Database (Rider GPS Telemetry)"]
-        ST["Cloud Storage (Catalog & Proof Media)"]
+        ST["Cloud Storage (Catalog & Payment Proofs)"]
         FCM["Firebase Cloud Messaging"]
     end
 
-    U & R & A --> Shared
-    Shared --> AUTH & FS & RTDB & ST
+    U --> Shared
+    R --> Shared
+    A --> Shared
+    Shared --> AUTH
+    Shared --> FS
+    Shared --> RTDB
+    Shared --> ST
     FS --> FCM
-    FCM --> U & R & A
+    FCM --> U
+    FCM --> R
+    FCM --> A
 ```
 
 ---
 
 ## Application Screenshots
 
-> *Add sanitized demo screenshots from a local/emulator environment below before showcasing:*
+> [!TIP]
+> Genuine sanitized UI screenshots have not yet been committed to this showcase. Follow the guide in [docs/images/README.md](docs/images/README.md) to capture demo screenshots cleanly and drop them into `docs/images/`.
 
-| Customer App | Rider Fleet App | Admin Control Center |
-| :---: | :---: | :---: |
-| ![Customer App Home](docs/screenshots/customer-home-placeholder.png) | ![Rider Dispatch Screen](docs/screenshots/rider-dispatch-placeholder.png) | ![Admin Dashboard](docs/screenshots/admin-dashboard-placeholder.png) |
-| *Home, Map Picker & Live Tracking* | *Incoming Assignment & OTP Handover* | *Orders, Fleet Dispatch & Billing Rules* |
+| Surface | Planned File | Scope When Populated |
+| :--- | :--- | :--- |
+| **Customer Home & Catalog** | `docs/images/customer-home.png` | Service verticals, storefront discovery, and promotional banners |
+| **Customer Live Tracking** | `docs/images/customer-tracking.png` | Google Maps pickup/drop pin picker and real-time status timeline |
+| **Rider Dispatch Alert** | `docs/images/rider-dispatch.png` | Incoming job assignment, route details, and OTP handover flow |
+| **Admin Control Center** | `docs/images/admin-dashboard.png` | Live order queue, rider assignment, and dynamic billing configuration |
 
 ---
 
-## Installation Instructions
+## Installation & Development
 
 ### Prerequisites
-- **Node.js** `20.x` (LTS) and **npm**
-- **Android Studio** / Android SDK & **JDK 17+** (required only for native Android builds)
-- **Firebase CLI** (`npm install -g firebase-tools`) if running Firebase Emulators or deploying to your own project
 
-### 1. Clone the Repository & Install Dependencies
+- **Node.js** `20.x` LTS and **npm**
+- **Android Studio** / Android SDK & **JDK 17+** *(required only for native Android builds)*
+- **Firebase CLI** (`npm install -g firebase-tools`) *(optional, for local emulators or deploying to your own Firebase project)*
+
+### 1. Clone & Install Dependencies
+
 ```bash
 git clone https://github.com/PallaviJadar/NammaMayur.git
 cd NammaMayur
 npm install
 ```
 
-### 2. Configure Environment & Firebase Templates
-1. Copy `.env.example` to `.env` (and configure your own Firebase Web/Maps keys):
-   ```bash
-   cp .env.example .env
-   ```
-2. If configuring Cloud Functions locally, copy `.env.example` to `functions/.env` and set your email provider variables (`EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`).
-3. To build Android APKs/AABs, download your own `google-services.json` from your Firebase project (using `apps/<app>/android/app/google-services.example.json` as a schema reference) and place it in each app's `android/app/` directory.
-4. Configure Android Maps key via `MAPS_API_KEY` in `android/local.properties` or environment variables.
+### 2. Run Web Development Servers
 
----
-
-## Development Setup
-
-### Run Web Development Servers
 ```bash
 # Customer App (http://localhost:8081)
 npm run user-app
 
-# Admin Operations App (http://localhost:8082)
+# Admin Control Center (http://localhost:8082)
 npm run admin-app
 
 # Rider Fleet App (http://localhost:8083)
 npm run rider-app
 ```
 
-### Run Android Native Debug Builds
+### 3. Build Android Debug APKs
+
+After providing your own `google-services.json` and `MAPS_API_KEY`:
+
 ```bash
 cd apps/user-app/android
 ./gradlew assembleDevDebug
 ```
-*(Same pattern applies to `apps/rider-app/android` and `apps/admin-app/android` after providing your own `google-services.json`.)*
+
+*(Replace `apps/user-app` with `apps/rider-app` or `apps/admin-app` to build the other clients.)*
 
 ---
 
-## Disclaimer
+## Environment Configuration
 
-This repository is published strictly as a **software engineering portfolio project** to demonstrate multi-app React Native / Expo monorepo architecture, Firebase Cloud Functions, declarative security rules, and native Android FCM integration.
-- All production Firebase project IDs, API keys, service configurations, release keystores, user data, database backups, and commercial operational contact details have been stripped or replaced with generic placeholders (`your-firebase-project-id`, `example.com`, `merchant@upi`).
-- No claims of production user volume, downloads, or commercial metrics are represented here; you must attach your own Firebase project and API keys to run live services.
+Copy the included templates before starting local services or Android builds:
+
+1. **Client Environment Variables:**
+   ```bash
+   cp .env.example .env
+   ```
+   Populate your own Firebase Web (`EXPO_PUBLIC_FIREBASE_*`) and Google Maps (`EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`, `MAPS_API_KEY`) keys in `.env`.
+2. **Cloud Functions Environment:**
+   Configure `EMAIL_PROVIDER`, `EMAIL_API_KEY`, and `EMAIL_FROM` in `functions/.env` (see `.env.example`) for transactional email transport.
+3. **Android Firebase Config:**
+   Download `google-services.json` from your Firebase Console using `apps/<app>/android/app/google-services.example.json` as a structural reference, and place it inside `apps/<app>/android/app/`.
+4. **Android Maps Key:**
+   Provide `MAPS_API_KEY` via `android/local.properties` or build environment variables.
+
+---
+
+## Security & Portfolio Disclaimer
+
+- This repository is published strictly for **software engineering portfolio demonstration** covering multi-app Expo/React Native monorepo design, Firebase Cloud Functions, declarative security rules, and native Android FCM integration.
+- All production Firebase project IDs, API keys, OAuth/signing keystores, user data, database backups, and commercial contact details (`your-firebase-project-id`, `example.com`) have been omitted or sanitized.
+- No production user counts, order volumes, ratings, or app download metrics are published or implied here.
+- Attaching your own Firebase project, Google Maps billing account, and signing certificates is required to run live backend or Android release builds.
