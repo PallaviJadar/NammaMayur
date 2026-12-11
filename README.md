@@ -14,6 +14,18 @@
 [![Android](https://img.shields.io/badge/Android-Native%20Kotlin%20%26%20Java-3DDC84?style=for-the-badge&logo=android&logoColor=111111)](https://developer.android.com/)
 [![Google Maps](https://img.shields.io/badge/Google%20Maps-Android%20%26%20JS%20SDK-4285F4?style=for-the-badge&logo=googlemaps&logoColor=white)](https://developers.google.com/maps)
 
+---
+
+### Explore NammaMayur
+
+[![Download on Google Play](https://img.shields.io/badge/Customer%20App-Download%20on%20Google%20Play-01875F?style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.i1hd.user&hl=en)
+&nbsp;
+[![Visit Official Website](https://img.shields.io/badge/Web%20Portal-Visit%20Official%20Website-1A73E8?style=for-the-badge&logo=googlechrome&logoColor=white)](https://nammamayur.in/)
+
+<sub>Public availability covers the **Customer App** on Google Play and the official website; the **Rider** and **Admin** apps are internal operations clients.</sub>
+
+---
+
 [Overview](#project-overview) • [Applications](#applications) • [Tech Stack](#technology-stack) • [Architecture](#architecture-overview) • [Screenshots](#application-screenshots) • [Setup](#installation--development) • [Environment](#environment-configuration) • [Disclaimer](#security--portfolio-disclaimer)
 
 </div>
